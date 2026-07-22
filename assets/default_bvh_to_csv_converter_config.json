@@ -1,6 +1,6 @@
 {
-	"import_folder": "assets/motions/bvh",
-	"export_folder": "assets/motions/test-export",
+	"import_folder": "/mnt/data/Dataset/bones-seed/soma_uniform/",
+	"export_folder": "/mnt/data/Project/Teleoperation/WBC-SONIC/data/tienkung/soma_uniform/",
 	"batch_size": 100,
 	"retargeter": "Newton",
 	"retarget_source": "soma",

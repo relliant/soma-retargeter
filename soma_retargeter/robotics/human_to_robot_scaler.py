@@ -42,6 +42,31 @@ class HumanToRobotScaler:
         self.mapped_joint_scales = wp.array([joint_scales[name] for name in self.mapped_joints], dtype=wp.float32)
         self.mapped_joint_offsets = wp.array([joint_offsets[name] for name in self.mapped_joints], dtype=wp.transform)
 
+        joint_position_anchors = config.get('joint_position_anchors', {})
+        mapped_joint_position_anchor_indices = []
+        mapped_joint_anchor_scales = []
+        mapped_joint_limb_scales = []
+        for name in self.mapped_joints:
+            anchor_data = joint_position_anchors.get(name)
+            if anchor_data is None:
+                mapped_joint_position_anchor_indices.append(-1)
+                mapped_joint_anchor_scales.append(0.0)
+                mapped_joint_limb_scales.append(joint_scales[name])
+                continue
+
+            anchor_name = anchor_data['anchor']
+            anchor_idx = self.skeleton.joint_index(anchor_name)
+            if anchor_idx < 0:
+                raise ValueError(f"[ERROR]: Position anchor [{anchor_name}] for joint [{name}] is not in skeleton.")
+
+            mapped_joint_position_anchor_indices.append(anchor_idx)
+            mapped_joint_anchor_scales.append(anchor_data.get('anchor_scale', 1.0) * ratio)
+            mapped_joint_limb_scales.append(anchor_data.get('limb_scale', 1.0) * ratio)
+
+        self.mapped_joint_position_anchor_indices = wp.array(mapped_joint_position_anchor_indices, dtype=wp.int32)
+        self.mapped_joint_anchor_scales = wp.array(mapped_joint_anchor_scales, dtype=wp.float32)
+        self.mapped_joint_limb_scales = wp.array(mapped_joint_limb_scales, dtype=wp.float32)
+
         joint_parents = config['joint_parents']
         self.mapped_joint_parents = [
             -1 if joint_parents[name] == "" else self.mapped_joints.index(joint_parents[name])
@@ -96,12 +121,16 @@ class HumanToRobotScaler:
             in_mapped_joint_indices : wp.array(dtype=wp.int32),
             in_mapped_joint_scales  : wp.array(dtype=wp.float32),
             in_mapped_joint_offsets : wp.array(dtype=wp.transform),
+            in_position_anchor_indices : wp.array(dtype=wp.int32),
+            in_anchor_scales : wp.array(dtype=wp.float32),
+            in_limb_scales   : wp.array(dtype=wp.float32),
             in_scale_animation      : wp.bool,
             out_result              : wp.array(dtype=wp.transform)
         ):
             HumanToRobotScaler.wp_compute_scaled_effectors(
                 in_num_mapped_joints, in_global_pose, in_mapped_joint_indices,
-                in_mapped_joint_scales, in_mapped_joint_offsets, in_scale_animation, out_result)
+                in_mapped_joint_scales, in_mapped_joint_offsets, in_position_anchor_indices,
+                in_anchor_scales, in_limb_scales, in_scale_animation, out_result)
 
         wp_global_pose = wp.array([wp.transform_identity()] * skeleton_instance.num_joints, dtype=wp.transform)
         wp.launch(
@@ -124,6 +153,9 @@ class HumanToRobotScaler:
                 self.mapped_joint_indices,
                 self.mapped_joint_scales,
                 self.mapped_joint_offsets,
+                self.mapped_joint_position_anchor_indices,
+                self.mapped_joint_anchor_scales,
+                self.mapped_joint_limb_scales,
                 scale_animation
             ],
             outputs=[wp_effectors])
@@ -172,13 +204,17 @@ class HumanToRobotScaler:
             in_mapped_joint_indices : wp.array(dtype=wp.int32),
             in_mapped_joint_scales  : wp.array(dtype=wp.float32),
             in_mapped_joint_offsets : wp.array(dtype=wp.transform),
+            in_position_anchor_indices : wp.array(dtype=wp.int32),
+            in_anchor_scales : wp.array(dtype=wp.float32),
+            in_limb_scales   : wp.array(dtype=wp.float32),
             in_scale_animation      : wp.bool,
             out_result              : wp.array2d(dtype=wp.transform)
         ):
             frame_idx = wp.tid()
             HumanToRobotScaler.wp_compute_scaled_effectors(
                in_num_mapped_joints, in_global_pose[frame_idx], in_mapped_joint_indices,
-               in_mapped_joint_scales, in_mapped_joint_offsets, in_scale_animation, out_result[frame_idx])
+               in_mapped_joint_scales, in_mapped_joint_offsets, in_position_anchor_indices,
+               in_anchor_scales, in_limb_scales, in_scale_animation, out_result[frame_idx])
 
         wp_global_poses = wp.empty(shape=(animation_buffer.num_frames, self.skeleton.num_joints), dtype=wp.transform)
         wp.launch(
@@ -201,6 +237,9 @@ class HumanToRobotScaler:
                 self.mapped_joint_indices,
                 self.mapped_joint_scales,
                 self.mapped_joint_offsets,
+                self.mapped_joint_position_anchor_indices,
+                self.mapped_joint_anchor_scales,
+                self.mapped_joint_limb_scales,
                 scale_animation
             ],
             outputs=[wp_effectors])
@@ -250,6 +289,9 @@ class HumanToRobotScaler:
         in_mapped_joint_indices : wp.array(dtype=wp.int32),
         in_mapped_joint_scales  : wp.array(dtype=wp.float32),
         in_mapped_joint_offsets : wp.array(dtype=wp.transform),
+        in_position_anchor_indices : wp.array(dtype=wp.int32),
+        in_anchor_scales : wp.array(dtype=wp.float32),
+        in_limb_scales   : wp.array(dtype=wp.float32),
         in_scale_animation      : wp.bool,
         out_result              : wp.array(dtype=wp.transform)
     ):
@@ -264,8 +306,17 @@ class HumanToRobotScaler:
             offset_tx = in_mapped_joint_offsets[i]
 
             scale = wp.where(in_scale_animation, wp.vec3(in_mapped_joint_scales[i]), wp.vec3(1.0, 1.0, in_mapped_joint_scales[i]))
-            geocentric_scaled_t = wp.cw_mul((pose_tx.p - root_t), scale)
+            t = wp.cw_mul((pose_tx.p - root_t), scale) + scaled_root_t
 
             q = wp.mul(pose_tx.q, offset_tx.q)
-            t = geocentric_scaled_t + scaled_root_t + wp.quat_rotate(q, offset_tx.p)
+            anchor_idx = in_position_anchor_indices[i]
+            if anchor_idx >= 0:
+                anchor_tx = in_global_pose[anchor_idx]
+                anchor_scale = wp.where(in_scale_animation, wp.vec3(in_anchor_scales[i]), wp.vec3(1.0, 1.0, in_anchor_scales[i]))
+                limb_scale = wp.where(in_scale_animation, wp.vec3(in_limb_scales[i]), wp.vec3(1.0, 1.0, in_limb_scales[i]))
+                scaled_anchor_t = wp.cw_mul((anchor_tx.p - root_t), anchor_scale) + scaled_root_t
+                scaled_limb_t = wp.cw_mul((pose_tx.p - anchor_tx.p), limb_scale)
+                t = scaled_anchor_t + scaled_limb_t
+
+            t = t + wp.quat_rotate(q, offset_tx.p)
             out_result[i] = wp.transform(t, q)

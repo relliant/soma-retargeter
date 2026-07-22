@@ -4,10 +4,10 @@
   "human_height_assumption": 1.8,
   "joint_scales": {
     "Hips": 1.0,
-    "Chest": 1.0,
+    "Chest": 0.85,
     "Head": 1.0,
-    "LeftShoulder": 1.0,
-    "RightShoulder": 1.0,
+    "LeftShoulder": 0.85,
+    "RightShoulder": 0.85,
     "LeftLeg": 1.0,
     "RightLeg": 1.0,
     "LeftShin": 1.0,
@@ -24,6 +24,38 @@
     "RightForeArm": 1.0,
     "LeftHand": 1.0,
     "RightHand": 1.0
+  },
+  "joint_position_anchors": {
+    "LeftArm": {
+      "anchor": "LeftShoulder",
+      "anchor_scale": 0.85,
+      "limb_scale": 1.0
+    },
+    "LeftForeArm": {
+      "anchor": "LeftShoulder",
+      "anchor_scale": 0.85,
+      "limb_scale": 1.0
+    },
+    "LeftHand": {
+      "anchor": "LeftShoulder",
+      "anchor_scale": 0.85,
+      "limb_scale": 1.0
+    },
+    "RightArm": {
+      "anchor": "RightShoulder",
+      "anchor_scale": 0.85,
+      "limb_scale": 1.0
+    },
+    "RightForeArm": {
+      "anchor": "RightShoulder",
+      "anchor_scale": 0.85,
+      "limb_scale": 1.0
+    },
+    "RightHand": {
+      "anchor": "RightShoulder",
+      "anchor_scale": 0.85,
+      "limb_scale": 1.0
+    }
   },
   "joint_parents": {
     "Hips": "",
