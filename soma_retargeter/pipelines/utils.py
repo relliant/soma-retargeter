@@ -15,6 +15,7 @@ class SourceType(IntEnum):
 class TargetType(IntEnum):
     """Enumeration of supported target model types."""
     UNITREE_G1 = auto()
+    TIENKUNG = auto()
 
 _SOURCE_TYPE_TO_STR = {
     SourceType.SOMA : "soma"
@@ -22,9 +23,20 @@ _SOURCE_TYPE_TO_STR = {
 _STR_TO_SOURCE_TYPE = {s : t for t, s in _SOURCE_TYPE_TO_STR.items()}
 
 _TARGET_TYPE_TO_STR = {
-    TargetType.UNITREE_G1 : "unitree_g1"
+    TargetType.UNITREE_G1 : "unitree_g1",
+    TargetType.TIENKUNG : "tienkung",
 }
 _STR_TO_TARGET_TYPE = {s : t for t, s in _TARGET_TYPE_TO_STR.items()}
+
+
+def get_supported_source_names() -> list[str]:
+    """Return all supported source type names."""
+    return list(_STR_TO_SOURCE_TYPE.keys())
+
+
+def get_supported_target_names() -> list[str]:
+    """Return all supported target type names."""
+    return list(_STR_TO_TARGET_TYPE.keys())
 
 
 def get_source_str_from_type(source: SourceType) -> str:
@@ -131,14 +143,18 @@ def get_retargeter_config(source: SourceType, target: TargetType) -> dict:
     Raises:
         ValueError: If the source or target type is not supported.
     """
-    if target != TargetType.UNITREE_G1:
-        raise ValueError(f"Unknown target type [{target}].")
-
-    if source == SourceType.SOMA:
-        filename = 'soma_to_g1_retargeter_config.json'
-    else:
+    if source != SourceType.SOMA:
         raise ValueError(f"Unknown source type [{source}] for target [{target}].")
 
+    if target == TargetType.UNITREE_G1:
+        config_dir = 'unitree_g1'
+        filename = 'soma_to_g1_retargeter_config.json'
+    elif target == TargetType.TIENKUNG:
+        config_dir = 'tienkung'
+        filename = 'soma_to_tienkung_retargeter_config.json'
+    else:
+        raise ValueError(f"Unknown target type [{target}].")
+
     return io_utils.load_json(
-        io_utils.get_config_file('unitree_g1', filename)
+        io_utils.get_config_file(config_dir, filename)
     )

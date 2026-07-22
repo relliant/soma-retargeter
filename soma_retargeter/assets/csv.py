@@ -83,7 +83,45 @@ class UnitreeG129DOF_CSVConfig:
         return row
 
 
-def load_csv(file_path: str, fps: float = 120.0, csv_config: RobotCSVConfig = UnitreeG129DOF_CSVConfig()) -> CSVAnimationBuffer:
+@dataclass
+class Tienkung20DOF_CSVConfig(UnitreeG129DOF_CSVConfig):
+    name: str = "tienkung_20dof"
+    csv_header: ClassVar[List[str]] = [
+        "Frame",
+        "root_translateX", "root_translateY", "root_translateZ",
+        "root_rotateX", "root_rotateY", "root_rotateZ",
+        "hip_roll_l_joint_dof", "hip_pitch_l_joint_dof", "hip_yaw_l_joint_dof",
+        "knee_pitch_l_joint_dof", "ankle_pitch_l_joint_dof", "ankle_roll_l_joint_dof",
+        "hip_roll_r_joint_dof", "hip_pitch_r_joint_dof", "hip_yaw_r_joint_dof",
+        "knee_pitch_r_joint_dof", "ankle_pitch_r_joint_dof", "ankle_roll_r_joint_dof",
+        "shoulder_pitch_l_joint_dof", "shoulder_roll_l_joint_dof",
+        "shoulder_yaw_l_joint_dof", "elbow_pitch_l_joint_dof",
+        "shoulder_pitch_r_joint_dof", "shoulder_roll_r_joint_dof",
+        "shoulder_yaw_r_joint_dof", "elbow_pitch_r_joint_dof"]
+
+
+_ROBOT_TYPE_TO_CSV_CONFIG = {
+    "unitree_g1": UnitreeG129DOF_CSVConfig,
+    "tienkung": Tienkung20DOF_CSVConfig,
+}
+
+
+def get_csv_config(robot_type: str) -> RobotCSVConfig:
+    """
+    Return the CSV serialization config for a supported target robot.
+    """
+    try:
+        return _ROBOT_TYPE_TO_CSV_CONFIG[robot_type]()
+    except KeyError:
+        allowed = ", ".join(_ROBOT_TYPE_TO_CSV_CONFIG.keys())
+        raise ValueError(f"Unknown CSV robot type: [{robot_type}]. Allowed values: {allowed}") from None
+
+
+def load_csv(
+        file_path: str,
+        fps: float = 120.0,
+        csv_config: RobotCSVConfig | None = None,
+        robot_type: str = "unitree_g1") -> CSVAnimationBuffer:
     """
     Load a robot motion CSV file into a ``CSVAnimationBuffer``.
     Args:
@@ -97,6 +135,7 @@ def load_csv(file_path: str, fps: float = 120.0, csv_config: RobotCSVConfig = Un
         FileNotFoundError: If the CSV file at file_path does not exist.
     """
     with open(file_path, 'r', encoding='utf-8') as f:
+        csv_config = csv_config or get_csv_config(robot_type)
         print(f"[INFO]: Loading CSV [{file_path}] for robot [{csv_config.name}]")
         csv_data = np.loadtxt(f, delimiter=",", skiprows=1)
         num_frames = csv_data.shape[0]
@@ -109,10 +148,14 @@ def load_csv(file_path: str, fps: float = 120.0, csv_config: RobotCSVConfig = Un
         for i in range(1, num_frames):
             anim_data[i, :] = csv_config.to_anim_frame(csv_data[i])
 
-        return CSVAnimationBuffer.create_from_raw_data(anim_data, fps)
+        return CSVAnimationBuffer.create_from_raw_data(anim_data, fps, robot_type=robot_type)
 
 
-def save_csv(file_path: str, buffer: CSVAnimationBuffer, csv_config: RobotCSVConfig = UnitreeG129DOF_CSVConfig()) -> None:
+def save_csv(
+        file_path: str,
+        buffer: CSVAnimationBuffer,
+        csv_config: RobotCSVConfig | None = None,
+        robot_type: str | None = None) -> None:
     """
     Save a ``CSVAnimationBuffer`` to a robot motion CSV file.
 
@@ -128,6 +171,9 @@ def save_csv(file_path: str, buffer: CSVAnimationBuffer, csv_config: RobotCSVCon
     """
     if buffer is None or buffer.num_frames == 0:
         raise RuntimeError("[ERROR]: Empty or invalid buffer.")
+
+    robot_type = robot_type or getattr(buffer, "robot_type", "unitree_g1")
+    csv_config = csv_config or get_csv_config(robot_type)
 
     with open(file_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)

@@ -3,10 +3,33 @@
 
 import warp as wp
 import numpy as np
+import newton
 
+import soma_retargeter.utils.io_utils as io_utils
 import soma_retargeter.utils.pose_utils as pose_utils
 from soma_retargeter.animation.animation_buffer import AnimationBuffer
 from soma_retargeter.animation.skeleton import SkeletonInstance
+
+
+def get_robot_mjcf_path(robot_type: str):
+    """
+    Return the MJCF path for a supported target robot.
+    """
+    if robot_type == "unitree_g1":
+        return newton.utils.download_asset("unitree_g1") / "mjcf/g1_29dof_rev_1_0.xml"
+    if robot_type == "tienkung":
+        return io_utils.get_config_file("tienkung", "mjcf", "tienkung.xml")
+
+    raise ValueError(f"[ERROR]: Unknown robot type {robot_type}")
+
+
+def create_robot_builder(robot_type: str):
+    """
+    Build a Newton ModelBuilder from a supported target robot MJCF.
+    """
+    builder = newton.ModelBuilder()
+    builder.add_mjcf(get_robot_mjcf_path(robot_type))
+    return builder
 
 
 def create_child_parent_map(model):

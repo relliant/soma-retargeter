@@ -21,9 +21,14 @@ class CSVAnimationBuffer:
         self.data = []
         self.sample_rate = 0
         self.xform = wp.transform_identity()
+        self.robot_type = "unitree_g1"
 
     @staticmethod
-    def create_from_raw_data(raw_data, sample_rate, offset_tx: wp.transform = wp.transform_identity()):
+    def create_from_raw_data(
+            raw_data,
+            sample_rate,
+            offset_tx: wp.transform = wp.transform_identity(),
+            robot_type: str = "unitree_g1"):
         """
         Create a ``CSVAnimationBuffer`` instance from raw CSV data.
 
@@ -42,6 +47,7 @@ class CSVAnimationBuffer:
         buffer.data = raw_data
         buffer.sample_rate = sample_rate
         buffer.xform = offset_tx
+        buffer.robot_type = robot_type
         return buffer
 
     def get_data(self, frame):

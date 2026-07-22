@@ -11,6 +11,9 @@ wheels/
 
 # IDE
 .vscode/settings.json
-
+.codex/
+.agents/
 # Log files, settings
 imgui.ini
+
+assets/motions/
