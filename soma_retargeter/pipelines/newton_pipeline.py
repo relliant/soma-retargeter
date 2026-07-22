@@ -83,7 +83,8 @@ class NewtonPipeline:
             self.mapped_joints,
             self.mapped_joint_indices,
             self.mapped_body_link_pos_data,
-            self.mapped_body_link_rot_data
+            self.mapped_body_link_rot_data,
+            self.mapped_body_link_rot_offsets
         ) = self._build_target_mapping(
             self.ik_model,
             self.human_robot_scaler.skeleton,
@@ -294,18 +295,25 @@ class NewtonPipeline:
         mapped_joint_indices = []
         mapped_body_link_pos_data = []
         mapped_body_link_rot_data = []
+        mapped_body_link_rot_offsets = []
         body_names = [newton_utils.get_name_from_label(label) for label in self.robot_builder.body_label]
         for joint, mapping_data in retargeter_config["ik_map"].items():
             mapped_joints.append(joint)
             mapped_joint_indices.append(skeleton.joint_index(joint))
-            mapped_body_link_pos_data.append((body_names.index(mapping_data['t_body']), mapping_data['t_weight']))
+            mapped_body_link_pos_data.append((
+                body_names.index(mapping_data['t_body']),
+                mapping_data['t_weight'],
+                mapping_data.get('t_offset', [0.0, 0.0, 0.0])))
             mapped_body_link_rot_data.append((body_names.index(mapping_data['r_body']), mapping_data['r_weight']))
+            mapped_body_link_rot_offsets.append(
+                wp.normalize(wp.quat(*mapping_data.get('r_offset', [0.0, 0.0, 0.0, 1.0]))))
 
         return (
             mapped_joints,
             mapped_joint_indices,
             mapped_body_link_pos_data,
-            mapped_body_link_rot_data)
+            mapped_body_link_rot_data,
+            mapped_body_link_rot_offsets)
 
     def _create_ik_objectives(self, num_envs, model, state):
         newton.eval_fk(model, model.joint_q, model.joint_qd, state)
@@ -320,8 +328,9 @@ class NewtonPipeline:
         body_q = state.body_q.numpy()
         for env in range(num_envs):
             base = env * self.num_body_count
-            for ee_idx, (link_idx, _) in enumerate(self.mapped_body_link_pos_data):
-                pos_targets[env, ee_idx] = body_q[base + link_idx][0:3]
+            for ee_idx, (link_idx, _, link_offset) in enumerate(self.mapped_body_link_pos_data):
+                body_tx = wp.transform(body_q[base + link_idx][0:3], body_q[base + link_idx][3:7])
+                pos_targets[env, ee_idx] = wp.transform_point(body_tx, wp.vec3(*link_offset))
 
             for ee_idx, (link_idx, _) in enumerate(self.mapped_body_link_rot_data):
                 rot_wp = wp.quat(body_q[base + link_idx][3:7])
@@ -339,10 +348,10 @@ class NewtonPipeline:
             rot_target_arrays.append(rot_wp)
 
         position_objectives = []
-        for i, (link_idx, w) in enumerate(self.mapped_body_link_pos_data):
+        for i, (link_idx, w, link_offset) in enumerate(self.mapped_body_link_pos_data):
             objective = ik.IKObjectivePosition(
                 link_index=link_idx,
-                link_offset=wp.vec3(0.0, 0.0, 0.0),
+                link_offset=wp.vec3(*link_offset),
                 target_positions=pos_target_arrays[i],
                 weight=w)
             position_objectives.append(objective)
@@ -351,7 +360,7 @@ class NewtonPipeline:
         for i, (link_idx, w) in enumerate(self.mapped_body_link_rot_data):
             objective = ik.IKObjectiveRotation(
                 link_index=link_idx,
-                link_offset_rotation=wp.quat_identity(),
+                link_offset_rotation=self.mapped_body_link_rot_offsets[i],
                 target_rotations=rot_target_arrays[i],
                 weight=w)
             rotation_objectives.append(objective)

@@ -4,7 +4,7 @@
   "num_stabilization_frames": 5,
   "human_robot_scaler_config": "tienkung/soma_to_tienkung_scaler_config.json",
   "feet_stabilizer_config": "tienkung/tienkung_feet_stabilizer_config.json",
-  "model_height": 1.8,
+  "model_height": 1.75,
 
   "ik_iterations": 24,
   "joint_limit_weight": 10.0,
@@ -80,7 +80,7 @@
       "t_body": "ankle_roll_l_link",
       "r_body": "ankle_roll_l_link",
       "t_weight": 30.0,
-      "r_weight": 0.0
+      "r_weight": 0.1
     },
     "RightLeg": {
       "t_body": "hip_yaw_r_link",
@@ -98,7 +98,7 @@
       "t_body": "ankle_roll_r_link",
       "r_body": "ankle_roll_r_link",
       "t_weight": 30.0,
-      "r_weight": 0.0
+      "r_weight": 0.1
     }
   }
 }
