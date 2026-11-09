@@ -16,6 +16,7 @@ class TargetType(IntEnum):
     """Enumeration of supported target model types."""
     UNITREE_G1 = auto()
     TIENKUNG = auto()
+    WALKER = auto()
 
 _SOURCE_TYPE_TO_STR = {
     SourceType.SOMA : "soma"
@@ -25,6 +26,7 @@ _STR_TO_SOURCE_TYPE = {s : t for t, s in _SOURCE_TYPE_TO_STR.items()}
 _TARGET_TYPE_TO_STR = {
     TargetType.UNITREE_G1 : "unitree_g1",
     TargetType.TIENKUNG : "tienkung",
+    TargetType.WALKER : "walker",
 }
 _STR_TO_TARGET_TYPE = {s : t for t, s in _TARGET_TYPE_TO_STR.items()}
 
@@ -152,6 +154,9 @@ def get_retargeter_config(source: SourceType, target: TargetType) -> dict:
     elif target == TargetType.TIENKUNG:
         config_dir = 'tienkung'
         filename = 'soma_to_tienkung_retargeter_config.json'
+    elif target == TargetType.WALKER:
+        config_dir = 'walker'
+        filename = 'soma_to_walker_retargeter_config.json'
     else:
         raise ValueError(f"Unknown target type [{target}].")
 

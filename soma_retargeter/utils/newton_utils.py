@@ -19,6 +19,8 @@ def get_robot_mjcf_path(robot_type: str):
         return newton.utils.download_asset("unitree_g1") / "mjcf/g1_29dof_rev_1_0.xml"
     if robot_type == "tienkung":
         return io_utils.get_config_file("tienkung", "mjcf", "tienkung.xml")
+    if robot_type == "walker":
+        return io_utils.get_config_file("walker", "mjcf", "walker.xml")
 
     raise ValueError(f"[ERROR]: Unknown robot type {robot_type}")
 

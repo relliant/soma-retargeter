@@ -1,0 +1,10 @@
+{
+  "import_folder": "/mnt/data/Dataset/bones-seed/soma_uniform/",
+  "export_folder": "/mnt/data/Dataset/bones-seed/retargeting_results/walker/",
+  "batch_size": 10,
+  "retargeter": "Newton",
+  "retarget_source": "soma",
+  "retarget_target": "walker",
+  "retarget_source_facing_direction": "Mujoco",
+  "skip_existing": true
+}

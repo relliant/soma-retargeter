@@ -1,0 +1,120 @@
+{
+  "initialization_pose": "soma/soma_zero_frame0.bvh",
+  "num_initialization_frames": 10,
+  "num_stabilization_frames": 5,
+  "human_robot_scaler_config": "walker/soma_to_walker_scaler_config.json",
+  "feet_stabilizer_config": "walker/walker_feet_stabilizer_config.json",
+  "model_height": 1.75,
+
+  "ik_iterations": 24,
+  "joint_limit_weight": 10.0,
+  "smooth_joint_filter_weight": 5.5,
+  "collision_weight": 0.0,
+  "enable_post_processing": false,
+
+  "smooth_joint_filter_objective_body_masks": {
+    "waist_yaw_link": 0.2,
+    "head_yaw_link": 0.2,
+    "head_pitch_link": 0.2,
+    "head_roll_link": 0.2,
+    "shoulder_pitch_l_link": 0.1,
+    "shoulder_roll_l_link": 1.0,
+    "shoulder_yaw_l_link": 0.3,
+    "shoulder_pitch_r_link": 0.1,
+    "shoulder_roll_r_link": 1.0,
+    "shoulder_yaw_r_link": 0.3
+  },
+
+  "ik_map": {
+    "Hips": {
+      "t_body": "pelvis",
+      "r_body": "pelvis",
+      "t_weight": 30.0,
+      "r_weight": 2.0
+    },
+    "Chest": {
+      "t_body": "waist_yaw_link",
+      "r_body": "waist_yaw_link",
+      "t_weight": 0.8,
+      "r_weight": 0.3
+    },
+    "Head": {
+      "t_body": "head_roll_link",
+      "r_body": "head_roll_link",
+      "t_weight": 0.6,
+      "r_weight": 0.6
+    },
+    "LeftArm": {
+      "t_body": "shoulder_yaw_l_link",
+      "r_body": "shoulder_yaw_l_link",
+      "t_weight": 1.5,
+      "r_weight": 0.0
+    },
+    "LeftForeArm": {
+      "t_body": "elbow_yaw_l_link",
+      "r_body": "elbow_yaw_l_link",
+      "t_weight": 1.0,
+      "r_weight": 0.0
+    },
+    "LeftHand": {
+      "t_body": "wrist_roll_l_link",
+      "r_body": "wrist_roll_l_link",
+      "t_weight": 2.0,
+      "r_weight": 0.2
+    },
+    "RightArm": {
+      "t_body": "shoulder_yaw_r_link",
+      "r_body": "shoulder_yaw_r_link",
+      "t_weight": 1.5,
+      "r_weight": 0.0
+    },
+    "RightForeArm": {
+      "t_body": "elbow_yaw_r_link",
+      "r_body": "elbow_yaw_r_link",
+      "t_weight": 1.0,
+      "r_weight": 0.0
+    },
+    "RightHand": {
+      "t_body": "wrist_roll_r_link",
+      "r_body": "wrist_roll_r_link",
+      "t_weight": 2.0,
+      "r_weight": 0.2
+    },
+    "LeftLeg": {
+      "t_body": "hip_roll_l_link",
+      "r_body": "hip_roll_l_link",
+      "t_weight": 1.5,
+      "r_weight": 0.0
+    },
+    "LeftShin": {
+      "t_body": "knee_pitch_l_link",
+      "r_body": "knee_pitch_l_link",
+      "t_weight": 1.0,
+      "r_weight": 0.0
+    },
+    "LeftFoot": {
+      "t_body": "ankle_roll_l_link",
+      "r_body": "ankle_roll_l_link",
+      "t_weight": 30.0,
+      "r_weight": 0.1
+    },
+    "RightLeg": {
+      "t_body": "hip_roll_r_link",
+      "r_body": "hip_roll_r_link",
+      "t_weight": 1.5,
+      "r_weight": 0.0
+    },
+    "RightShin": {
+      "t_body": "knee_pitch_r_link",
+      "r_body": "knee_pitch_r_link",
+      "t_weight": 1.0,
+      "r_weight": 0.0
+    },
+    "RightFoot": {
+      "t_body": "ankle_roll_r_link",
+      "r_body": "ankle_roll_r_link",
+      "t_weight": 30.0,
+      "r_weight": 0.1
+    }
+  }
+}

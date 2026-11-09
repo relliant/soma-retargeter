@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import os
+import gc
 import newton
 
 import pathlib
@@ -424,6 +425,9 @@ class Viewer:
             export_path.mkdir(parents=True, exist_ok=True)
 
         batch_size = self.config['batch_size']
+        batch_start = max(0, int(self.config.get('batch_start', 0)))
+        batch_end = self.config.get('batch_end')
+        skip_existing = bool(self.config.get('skip_existing', False))
         bvh_files = list(import_path.rglob("*.bvh"))
         if (len(bvh_files) == 0):
             print(f"[ERROR]: Import folder {str(import_path)}, does not contain any BVH files.")
@@ -431,7 +435,12 @@ class Viewer:
 
         # Sort files based on size (largest first)
         bvh_files.sort(key=lambda p: p.stat().st_size, reverse=True)
-        batches = [bvh_files[i:i + batch_size] for i in range(0, len(bvh_files), batch_size)]
+        all_batches = [bvh_files[i:i + batch_size] for i in range(0, len(bvh_files), batch_size)]
+        batch_end = len(all_batches) if batch_end is None else min(len(all_batches), int(batch_end))
+        batches = all_batches[batch_start:batch_end]
+
+        def output_path(file_path):
+            return export_path / pathlib.Path(file_path).relative_to(import_path).with_suffix(".csv")
         
         # All skeletons should be the same, load one as our reference
         bvh_importer = bvh_utils.BVHImporter()
@@ -454,8 +463,16 @@ class Viewer:
         nb_retargeted_motions = 0
         start_time = time.time()
 
-        for i, batch in enumerate(batches):
-            print(f"[INFO]: Processing batch {i+1} of {len(batches)}")
+        total_batches = len(all_batches)
+        for original_i in range(batch_start, batch_end):
+            batch = all_batches[original_i]
+            if skip_existing:
+                batch = [
+                    file_path for file_path in batch
+                    if not (output_path(file_path).is_file() and output_path(file_path).stat().st_size > 0)
+                ]
+
+            print(f"[INFO]: Processing batch {original_i + 1} of {total_batches}")
             
             print(f"[INFO]: Loading {len(batch)} animations...")
             animations = []
@@ -479,18 +496,27 @@ class Viewer:
                 csv_config = csv_utils.get_csv_config(retarget_target)
                 for i in trange(len(csv_buffers), desc="[INFO]: Exporting CSV Files"):
                     csv_buffer = csv_buffers[i]
-                    dst_path = export_path / pathlib.Path(batch[i]).relative_to(import_path).with_suffix(".csv")
+                    dst_path = output_path(batch[i])
                     dst_path.parent.mkdir(parents=True, exist_ok=True)
                     csv_utils.save_csv(dst_path, csv_buffer, csv_config=csv_config)
 
             nb_retargeted_motions += len(batch)
 
+            # Release large per-batch NumPy/Warp buffers before loading the next batch.
+            retarget_pipeline.clear()
+            del animations
+            if 'csv_buffers' in locals():
+                del csv_buffers
+            gc.collect()
+            wp.synchronize()
+
         elapsed_time = time.time() - start_time
         elapsed_str = f"{int(elapsed_time // 3600):02d}:{int((elapsed_time % 3600) // 60):02d}:{int(elapsed_time % 60):02d}"
+        per_motion_time = elapsed_time / nb_retargeted_motions if nb_retargeted_motions else 0.0
         print(
             f"[INFO]: Retargeted {nb_retargeted_motions} animations successfully "
             f"in {elapsed_str} "
-            f"[{(elapsed_time/nb_retargeted_motions):.2f}s per motion]!")
+            f"[{per_motion_time:.2f}s per motion]!")
 
 def main():
     import newton.examples

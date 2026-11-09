@@ -100,9 +100,30 @@ class Tienkung20DOF_CSVConfig(UnitreeG129DOF_CSVConfig):
         "shoulder_yaw_r_joint_dof", "elbow_pitch_r_joint_dof"]
 
 
+@dataclass
+class Walker30DOF_CSVConfig(UnitreeG129DOF_CSVConfig):
+    name: str = "walker_30dof"
+    csv_header: ClassVar[List[str]] = [
+        "Frame",
+        "root_translateX", "root_translateY", "root_translateZ",
+        "root_rotateX", "root_rotateY", "root_rotateZ",
+        "hip_roll_l_joint_dof", "hip_pitch_l_joint_dof", "hip_yaw_l_joint_dof",
+        "knee_pitch_l_joint_dof", "ankle_pitch_l_joint_dof", "ankle_roll_l_joint_dof",
+        "hip_roll_r_joint_dof", "hip_pitch_r_joint_dof", "hip_yaw_r_joint_dof",
+        "knee_pitch_r_joint_dof", "ankle_pitch_r_joint_dof", "ankle_roll_r_joint_dof",
+        "waist_yaw_joint_dof", "head_yaw_joint_dof", "head_pitch_joint_dof", "head_roll_joint_dof",
+        "shoulder_pitch_l_joint_dof", "shoulder_roll_l_joint_dof",
+        "shoulder_yaw_l_joint_dof", "elbow_pitch_l_joint_dof", "elbow_yaw_l_joint_dof",
+        "wrist_pitch_l_joint_dof", "wrist_roll_l_joint_dof",
+        "shoulder_pitch_r_joint_dof", "shoulder_roll_r_joint_dof",
+        "shoulder_yaw_r_joint_dof", "elbow_pitch_r_joint_dof", "elbow_yaw_r_joint_dof",
+        "wrist_pitch_r_joint_dof", "wrist_roll_r_joint_dof"]
+
+
 _ROBOT_TYPE_TO_CSV_CONFIG = {
     "unitree_g1": UnitreeG129DOF_CSVConfig,
     "tienkung": Tienkung20DOF_CSVConfig,
+    "walker": Walker30DOF_CSVConfig,
 }
 
 
