@@ -35,6 +35,7 @@ soma_retargeter = [
     "configs/**/*.xml",
     "configs/**/*.urdf",
     "configs/**/*.STL",
+    "pipelines/walker_upper_ik.cpp",
 ]
 
 [tool.setuptools.dynamic]

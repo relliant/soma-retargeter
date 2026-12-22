@@ -70,6 +70,8 @@ class NewtonPipeline:
         self.joint_limit_clamper = None
 
         self.robot_type = pipeline_utils.get_target_str_from_type(self.target_type)
+        self.walker_upper_ik = retargeter_config.get('walker_upper_ik') if self.robot_type == 'walker' else None
+        self.walker_markers = []
         self.robot_builder = newton_utils.create_robot_builder(self.robot_type)
 
         self.human_robot_scaler = HumanToRobotScaler(
@@ -124,6 +126,7 @@ class NewtonPipeline:
         self.input_targets = []
         self.input_sample_rates = []
         self.max_frames = -1
+        self.walker_markers.clear()
 
     def add_input_motions(self, buffers: list[AnimationBuffer], offsets: list[wp.transform], scale_animation: bool):
         """
@@ -148,6 +151,10 @@ class NewtonPipeline:
             self.max_frames = max(self.max_frames, buffer.num_frames)
             buffer_effectors = self.human_robot_scaler.compute_effectors_from_buffer(buffer, scale_animation, offsets[i])
 
+            if self.walker_upper_ik is not None:
+                from soma_retargeter.pipelines.walker_upper_ik import marker_poses
+                # Only real source frames, without the initialization ramp.
+                self.walker_markers.append(marker_poses(buffers[i], offsets[i]))
             self.input_targets.append(buffer_effectors[:, self.target_effector_indices, :])
             self.input_sample_rates.append(buffers[i].sample_rate)
 
@@ -273,12 +280,15 @@ class NewtonPipeline:
             #end_time = time.time()
             #print(f"Time taken for frame {frame}: {end_time - start_time} seconds")
 
-        return [
-            CSVAnimationBuffer.create_from_raw_data(
-                joint_q_data[i][num_frames_to_remove:],
-                self.input_sample_rates[i],
-                robot_type=self.robot_type)
-            for i in range(num_envs)]
+        results = []
+        for i in range(num_envs):
+            raw = joint_q_data[i][num_frames_to_remove:]
+            if self.walker_upper_ik is not None:
+                from soma_retargeter.pipelines.walker_upper_ik import refine_newton
+                raw = refine_newton(raw, self.walker_markers[i], self.input_sample_rates[i], self.walker_upper_ik)
+            results.append(CSVAnimationBuffer.create_from_raw_data(
+                raw, self.input_sample_rates[i], robot_type=self.robot_type))
+        return results
 
     def _build_model(self, num_envs: int):
         builder = newton.ModelBuilder()
