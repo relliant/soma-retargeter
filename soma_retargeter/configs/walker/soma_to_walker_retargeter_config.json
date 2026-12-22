@@ -11,6 +11,11 @@
   "smooth_joint_filter_weight": 5.5,
   "collision_weight": 0.0,
   "enable_post_processing": false,
+  "walker_upper_ik": {
+    "collision_weight": 5.0,
+    "orientation_weight": 0.16,
+    "iterations": 2
+  },
 
   "smooth_joint_filter_objective_body_masks": {
     "waist_yaw_link": 0.2,

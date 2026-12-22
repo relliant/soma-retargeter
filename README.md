@@ -5,7 +5,7 @@
 
 Convert [SOMA](https://github.com/NVlabs/SOMA-X) human motion captures into humanoid robot joint animation. Takes BVH motion files as input and produces robot-playable CSV joint data as output using GPU-optimized inverse kinematics via [Newton](https://github.com/newton-physics/newton) and high-performance computation with [NVIDIA Warp](https://github.com/NVIDIA/warp).
 
-The retargeting pipeline handles proportional human-to-robot scaling, multi-objective IK solving with joint limits, feet stabilization to maintain ground contact, and per-DOF joint limit clamping. Currently supports SOMA as the input skeleton and Unitree G1 (29 DOF) or tienkung (20 DOF) as output robots.
+The retargeting pipeline handles proportional human-to-robot scaling, multi-objective IK solving with joint limits, feet stabilization to maintain ground contact, and per-DOF joint limit clamping. The SOMA input skeleton can be retargeted to Unitree G1 (29 DOF), tienkung (20 DOF), or Walker (30 DOF).
 
 SOMA Retargeter is part of the [SOMA body model](https://github.com/NVlabs/SOMA-X) ecosystem for humanoid motion data.
 
@@ -107,7 +107,15 @@ python ./app/bvh_to_csv_converter.py --config ./assets/default_bvh_to_csv_conver
 
 Batch mode recursively finds all `.bvh` files in the import folder, processes them in configurable batch sizes, and writes CSV files to the export folder mirroring the input directory structure.
 
-Set `retarget_target` in the config JSON to `unitree_g1` or `tienkung` to choose the output robot.
+Set `retarget_target` in the config JSON to `unitree_g1`, `tienkung`, or `walker` to choose the output robot.
+
+### Walker upper body
+
+The default `walker` configuration refines the waist, neck and both arms after Newton removes the initialization frames. The floating base, legs, frame count and sample rate stay unchanged. Provide full SOMA clips with the left and right arm, forearm, hand, index, middle and pinky markers. The solver needs `HandIndex2`, `HandMiddle2` and `HandPinky2` on both sides to recover palm orientation.
+
+The Walker stage builds a shared library on first use on Linux. Install a C++17 compiler with OpenMP and Eigen 3 headers (`g++` and `libeigen3-dev` on Ubuntu). Set `CXX` or `EIGEN3_INCLUDE_DIR` for nonstandard installations. The compiled library is cached under `$XDG_CACHE_HOME/soma_retargeter` or `~/.cache/soma_retargeter`.
+
+The `walker_upper_ik` block controls the torso clearance weight, palm orientation weight and normal per-frame iteration count. Omit the block in a custom configuration to skip the refinement. Its collision term uses a rounded torso envelope and sampled arm links. Check the final mesh geometry and ground contact separately before using the results for training.
 
 ## Code Overview
 
